@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\ChangePasswordRequest;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
 use App\Models\User;
@@ -195,5 +196,82 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return $this->successResponse(message: 'Logout berhasil.');
+    }
+
+    #[OA\Put(
+        path: '/api/v1/auth/change-password',
+        summary: 'Change password',
+        description: 'Ubah password user yang sedang login. Membutuhkan password lama untuk verifikasi.',
+        security: [['bearerAuth' => []]],
+        tags: ['Authentication'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['current_password', 'new_password', 'new_password_confirmation'],
+                properties: [
+                    new OA\Property(property: 'current_password', type: 'string', format: 'password', example: 'oldpassword123', minLength: 8),
+                    new OA\Property(property: 'new_password', type: 'string', format: 'password', example: 'newpassword123', minLength: 8),
+                    new OA\Property(property: 'new_password_confirmation', type: 'string', format: 'password', example: 'newpassword123', minLength: 8),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Password changed successfully',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: true),
+                        new OA\Property(property: 'message', type: 'string', example: 'Password berhasil diubah.'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 401,
+                description: 'Unauthenticated',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Unauthenticated.'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 422,
+                description: 'Validation error',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'The current password field is required. (and 2 more errors)'),
+                        new OA\Property(
+                            property: 'errors',
+                            type: 'object',
+                            properties: [
+                                new OA\Property(
+                                    property: 'current_password',
+                                    type: 'array',
+                                    items: new OA\Items(type: 'string', example: 'Password lama salah.')
+                                ),
+                                new OA\Property(
+                                    property: 'new_password',
+                                    type: 'array',
+                                    items: new OA\Items(type: 'string', example: 'Password baru minimal 8 karakter.')
+                                ),
+                            ]
+                        ),
+                    ]
+                )
+            ),
+        ]
+    )]
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        
+        // Update password
+        $user->update([
+            'password' => $request->new_password,
+        ]);
+
+        return $this->successResponse(message: 'Password berhasil diubah.');
     }
 }
