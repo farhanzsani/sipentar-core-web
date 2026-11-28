@@ -368,14 +368,14 @@ class KaryawanController extends Controller
     {
         $user = User::findOrFail($id);
 
-        // Business Rule: Prevent self-deactivation (check first to give specific message)
-        if ($user->id === auth()->id() && $request->has('is_active') && $request->is_active === false) {
-            return $this->errorResponse('Anda tidak dapat menonaktifkan akun sendiri.', 403);
-        }
-
-        // Business Rule: Prevent changing status of PEMILIK
+        // Business Rule: Prevent changing status of PEMILIK (check first - PEMILIK status is immutable)
         if ($user->role === UserRole::PEMILIK && $request->has('is_active')) {
             return $this->errorResponse('Status pemilik tidak dapat diubah.', 403);
+        }
+
+        // Business Rule: Prevent self-deactivation
+        if ($user->id === auth()->id() && $request->has('is_active') && $request->is_active === false) {
+            return $this->errorResponse('Anda tidak dapat menonaktifkan akun sendiri.', 403);
         }
 
         $data = [

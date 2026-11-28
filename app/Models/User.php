@@ -33,6 +33,21 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Get the is_active attribute with safeguard for missing column.
+     * Returns true if column doesn't exist (fail-safe behavior).
+     */
+    public function getIsActiveAttribute($value): bool
+    {
+        // If the attribute is not set (column missing), default to true
+        if (!array_key_exists('is_active', $this->attributes)) {
+            return true;
+        }
+
+        // Cast the value to boolean (null becomes false, 1 becomes true, etc.)
+        return (bool) $value;
+    }
+
     public function budidayas(): HasMany
     {
         return $this->hasMany(Budidaya::class);

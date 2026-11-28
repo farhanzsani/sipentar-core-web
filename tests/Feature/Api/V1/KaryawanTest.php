@@ -446,7 +446,7 @@ test('pemilik tidak dapat menonaktifkan diri sendiri', function () {
     $response->assertStatus(403)
         ->assertJson([
             'success' => false,
-            'message' => 'Anda tidak dapat menonaktifkan akun sendiri.',
+            'message' => 'Status pemilik tidak dapat diubah.', // PEMILIK check runs first, so this message appears
         ]);
 
     // Ensure is_active was not changed

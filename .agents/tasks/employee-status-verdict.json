@@ -1,0 +1,18 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "issue": "Self-deactivation check runs before PEMILIK protection",
+      "description": "A PEMILIK attempting self-deactivation gets 'Anda tidak dapat menonaktifkan akun sendiri.' instead of 'Status pemilik tidak dapat diubah.' Both checks block the action, but the message order implies self-deactivation is a narrower concern. If PEMILIK status is meant to be immutable for all purposes, the PEMILIK check should run first. If self-deactivation is the primary concern and PEMILIK are simply a subset, the current order is correct.",
+      "action": "Clarify the intent or swap the order if PEMILIK immutability should take precedence.",
+      "confidence": "confirmed"
+    },
+    {
+      "issue": "Migration default not enforced at application layer for existing nulls",
+      "description": "The migration adds is_active with default(true), but Laravel's boolean cast reads null as false. If the migration hasn't run or the column is missing, all users are treated as inactive at read time. This creates a fail-open scenario: PEGAWAI can't log in, PEMILIK can, and status updates fail silently because the column doesn't exist. The application doesn't detect or warn about the missing column.",
+      "action": "Add a schema check at boot or fail loudly on first read if the column is absent, or add a database-level default constraint in a follow-up migration to backfill existing rows.",
+      "confidence": "confirmed"
+    }
+  ],
+  "reviewDoc": "e:\\sipentar-core-web\\.agents\\tasks\\employee-status-review.md"
+}
