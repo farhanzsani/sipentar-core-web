@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Resources\Api\V1\UserResource;
@@ -68,6 +69,7 @@ class AuthController extends Controller
                                         new OA\Property(property: 'nama', type: 'string', example: 'Super Admin'),
                                         new OA\Property(property: 'username', type: 'string', example: 'admin'),
                                         new OA\Property(property: 'role', type: 'string', enum: ['pemilik', 'pegawai'], example: 'pemilik'),
+                                        new OA\Property(property: 'is_active', type: 'boolean', example: true),
                                     ]
                                 ),
                                 new OA\Property(property: 'token', type: 'string', example: '1|AbCdEfGhIjKlMnOpQrStUvWxYz'),
@@ -84,6 +86,16 @@ class AuthController extends Controller
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: false),
                         new OA\Property(property: 'message', type: 'string', example: 'Username atau password salah.'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 403,
+                description: 'Forbidden - Pegawai nonaktif',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: 'success', type: 'boolean', example: false),
+                        new OA\Property(property: 'message', type: 'string', example: 'Pegawai status nonaktif.'),
                     ]
                 )
             ),
@@ -133,6 +145,11 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($request->password, $password)) {
             return $this->errorResponse('Username atau password salah.', 401);
+        }
+
+        // Check if PEGAWAI is active
+        if ($user->role === UserRole::PEGAWAI && ! $user->is_active) {
+            return $this->errorResponse('Pegawai status nonaktif.', 403);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;

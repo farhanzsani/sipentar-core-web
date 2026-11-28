@@ -43,7 +43,8 @@ class KaryawanController extends Controller
                                             new OA\Property(property: 'id', type: 'integer', example: 1),
                                             new OA\Property(property: 'nama', type: 'string', example: 'Budi Santoso'),
                                             new OA\Property(property: 'username', type: 'string', example: 'budi_santoso'),
-                                            new OA\Property(property: 'role', type: 'string', example: 'pegawai')
+                                            new OA\Property(property: 'role', type: 'string', example: 'pegawai'),
+                                            new OA\Property(property: 'is_active', type: 'boolean', example: true)
                                         ],
                                         type: 'object'
                                     )
@@ -120,7 +121,8 @@ class KaryawanController extends Controller
                 properties: [
                     new OA\Property(property: 'nama', type: 'string'),
                     new OA\Property(property: 'username', type: 'string'),
-                    new OA\Property(property: 'password', type: 'string', minLength: 8)
+                    new OA\Property(property: 'password', type: 'string', minLength: 8),
+                    new OA\Property(property: 'is_active', type: 'boolean', example: true)
                 ]
             )
         ),
@@ -138,7 +140,8 @@ class KaryawanController extends Controller
                                 new OA\Property(property: 'id', type: 'integer', example: 5),
                                 new OA\Property(property: 'nama', type: 'string', example: 'Siti Rahayu'),
                                 new OA\Property(property: 'username', type: 'string', example: 'siti_rahayu'),
-                                new OA\Property(property: 'role', type: 'string', example: 'pegawai')
+                                new OA\Property(property: 'role', type: 'string', example: 'pegawai'),
+                                new OA\Property(property: 'is_active', type: 'boolean', example: true)
                             ],
                             type: 'object'
                         )
@@ -219,7 +222,8 @@ class KaryawanController extends Controller
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'nama', type: 'string', example: 'Budi Santoso'),
                                 new OA\Property(property: 'username', type: 'string', example: 'budi_santoso'),
-                                new OA\Property(property: 'role', type: 'string', example: 'pegawai')
+                                new OA\Property(property: 'role', type: 'string', example: 'pegawai'),
+                                new OA\Property(property: 'is_active', type: 'boolean', example: true)
                             ],
                             type: 'object'
                         )
@@ -282,7 +286,8 @@ class KaryawanController extends Controller
                 properties: [
                     new OA\Property(property: 'nama', type: 'string'),
                     new OA\Property(property: 'username', type: 'string'),
-                    new OA\Property(property: 'password', type: 'string', nullable: true, minLength: 8)
+                    new OA\Property(property: 'password', type: 'string', nullable: true, minLength: 8),
+                    new OA\Property(property: 'is_active', type: 'boolean', example: true)
                 ]
             )
         ),
@@ -300,7 +305,8 @@ class KaryawanController extends Controller
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'nama', type: 'string', example: 'Budi Santoso'),
                                 new OA\Property(property: 'username', type: 'string', example: 'budi_santoso'),
-                                new OA\Property(property: 'role', type: 'string', example: 'pegawai')
+                                new OA\Property(property: 'role', type: 'string', example: 'pegawai'),
+                                new OA\Property(property: 'is_active', type: 'boolean', example: true)
                             ],
                             type: 'object'
                         )
@@ -318,11 +324,11 @@ class KaryawanController extends Controller
             ),
             new OA\Response(
                 response: 403,
-                description: 'Forbidden - Insufficient permissions',
+                description: 'Forbidden - Business rule violation or insufficient permissions',
                 content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Akses ditolak. Hanya pemilik yang dapat mengakses resource ini.')
+                        new OA\Property(property: 'message', type: 'string', example: 'Status pemilik tidak dapat diubah.')
                     ]
                 )
             ),
@@ -362,6 +368,16 @@ class KaryawanController extends Controller
     {
         $user = User::findOrFail($id);
 
+        // Business Rule: Prevent self-deactivation (check first to give specific message)
+        if ($user->id === auth()->id() && $request->has('is_active') && $request->is_active === false) {
+            return $this->errorResponse('Anda tidak dapat menonaktifkan akun sendiri.', 403);
+        }
+
+        // Business Rule: Prevent changing status of PEMILIK
+        if ($user->role === UserRole::PEMILIK && $request->has('is_active')) {
+            return $this->errorResponse('Status pemilik tidak dapat diubah.', 403);
+        }
+
         $data = [
             'nama' => $request->nama,
             'username' => $request->username,
@@ -370,6 +386,11 @@ class KaryawanController extends Controller
         // Only update password if provided
         if ($request->filled('password')) {
             $data['password'] = $request->password;
+        }
+
+        // Update is_active if provided
+        if ($request->has('is_active')) {
+            $data['is_active'] = $request->is_active;
         }
 
         $user->update($data);

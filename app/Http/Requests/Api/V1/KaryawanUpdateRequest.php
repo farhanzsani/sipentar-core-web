@@ -23,6 +23,14 @@ class KaryawanUpdateRequest extends FormRequest
                 Rule::unique('users', 'username')->ignore($this->route('karyawan')),
             ],
             'password' => ['nullable', 'string', 'min:8'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'is_active.boolean' => 'Field is_active harus berupa nilai boolean.',
         ];
     }
 }

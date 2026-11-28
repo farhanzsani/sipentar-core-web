@@ -15,6 +15,7 @@ class UserFactory extends Factory
             'username' => fake()->unique()->userName(),
             'password' => Hash::make('password'),
             'role' => UserRole::PEGAWAI,
+            'is_active' => true,
         ];
     }
 

@@ -18,6 +18,14 @@ class KaryawanStoreRequest extends FormRequest
             'nama' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'unique:users,username'],
             'password' => ['required', 'string', 'min:8'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'is_active.boolean' => 'Field is_active harus berupa nilai boolean.',
         ];
     }
 
@@ -27,6 +35,11 @@ class KaryawanStoreRequest extends FormRequest
         
         // Auto-assign pegawai role
         $validated['role'] = UserRole::PEGAWAI;
+        
+        // Default is_active to true if not provided
+        if (!isset($validated['is_active'])) {
+            $validated['is_active'] = true;
+        }
         
         return $validated;
     }

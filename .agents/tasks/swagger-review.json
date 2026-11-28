@@ -1,0 +1,9 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "**AuthController 401 responses include 'success' field** — Remove the 'success' property from all 401 responses in AuthController (login, logout). The spec states \"401 responses have only a 'message' property (no 'success' field).\"",
+    "**AuthController 422 response includes 'success' field** — Remove 'success: false' from the login 422 response. While the spec doesn't explicitly mention 422, the pattern is that only 2xx success responses should have 'success: true'.",
+    "**404 response schema ambiguity** — The spec doesn't state whether 404 responses should include the 'success' field. All controllers currently include it ('success: false'), but this should be clarified or made consistent with 401 (message only)."
+  ],
+  "reviewDoc": "e:\\sipentar-core-web\\.agents\\tasks\\swagger-review.md"
+}

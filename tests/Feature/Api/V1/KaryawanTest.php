@@ -40,16 +40,15 @@ test('pemilik can list karyawan', function () {
         ->assertJsonStructure([
             'data' => [
                 'data' => [
-                    '*' => ['id', 'nama', 'username', 'role'],
+                    '*' => ['id', 'nama', 'username', 'role', 'is_active'],
                 ],
-                'current_page',
-                'per_page',
-                'total',
+                'links',
+                'meta' => ['current_page', 'last_page', 'per_page', 'total'],
             ],
         ]);
 
     // Should only show pegawai users (4 total, not the pemilik)
-    expect($response->json('data.total'))->toBe(4);
+    expect($response->json('data.meta.total'))->toBe(4);
 });
 
 test('karyawan list only shows pegawai role users', function () {
@@ -63,7 +62,7 @@ test('karyawan list only shows pegawai role users', function () {
     $response->assertStatus(200);
 
     // Should only return pegawai users (3 new + 1 from beforeEach = 4)
-    expect($response->json('data.total'))->toBe(4);
+    expect($response->json('data.meta.total'))->toBe(4);
     
     $roles = collect($response->json('data.data'))->pluck('role')->unique();
     expect($roles->all())->toBe(['pegawai']);
@@ -313,7 +312,7 @@ test('karyawan list supports pagination', function () {
         ->getJson('/api/v1/karyawan?per_page=10');
 
     $response->assertStatus(200);
-    expect($response->json('data.per_page'))->toBe(10);
+    expect($response->json('data.meta.per_page'))->toBe(10);
     expect(count($response->json('data.data')))->toBe(10);
 });
 
@@ -337,4 +336,141 @@ test('unauthenticated user cannot access karyawan endpoints', function () {
     $this->postJson('/api/v1/karyawan')->assertStatus(401);
     $this->getJson("/api/v1/karyawan/{$this->pegawai->id}")->assertStatus(401);
     $this->putJson("/api/v1/karyawan/{$this->pegawai->id}")->assertStatus(401);
+});
+
+test('pemilik dapat membuat pegawai nonaktif', function () {
+    $response = $this->actingAs($this->pemilik)
+        ->postJson('/api/v1/karyawan', [
+            'nama' => 'Pegawai Nonaktif',
+            'username' => 'pegawai_nonaktif',
+            'password' => 'password123',
+            'is_active' => false,
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJson([
+            'success' => true,
+            'message' => 'Karyawan berhasil ditambahkan.',
+            'data' => [
+                'nama' => 'Pegawai Nonaktif',
+                'username' => 'pegawai_nonaktif',
+                'role' => 'pegawai',
+                'is_active' => false,
+            ],
+        ]);
+
+    $this->assertDatabaseHas('users', [
+        'username' => 'pegawai_nonaktif',
+        'is_active' => false,
+    ]);
+});
+
+test('pegawai baru default aktif', function () {
+    $response = $this->actingAs($this->pemilik)
+        ->postJson('/api/v1/karyawan', [
+            'nama' => 'Pegawai Baru',
+            'username' => 'pegawai_baru',
+            'password' => 'password123',
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJson([
+            'data' => [
+                'is_active' => true,
+            ],
+        ]);
+
+    $this->assertDatabaseHas('users', [
+        'username' => 'pegawai_baru',
+        'is_active' => true,
+    ]);
+});
+
+test('pemilik dapat mengubah status pegawai', function () {
+    $response = $this->actingAs($this->pemilik)
+        ->putJson("/api/v1/karyawan/{$this->pegawai->id}", [
+            'nama' => 'Pegawai User',
+            'username' => 'pegawai',
+            'is_active' => false,
+        ]);
+
+    $response->assertStatus(200)
+        ->assertJson([
+            'success' => true,
+            'message' => 'Karyawan berhasil diperbarui.',
+            'data' => [
+                'is_active' => false,
+            ],
+        ]);
+
+    $this->assertDatabaseHas('users', [
+        'id' => $this->pegawai->id,
+        'is_active' => false,
+    ]);
+});
+
+test('pemilik tidak dapat mengubah status pemilik lain', function () {
+    $pemilikLain = User::factory()->create([
+        'nama' => 'Pemilik Lain',
+        'username' => 'pemilik_lain',
+        'password' => 'password123',
+        'role' => UserRole::PEMILIK,
+    ]);
+
+    $response = $this->actingAs($this->pemilik)
+        ->putJson("/api/v1/karyawan/{$pemilikLain->id}", [
+            'nama' => 'Pemilik Lain',
+            'username' => 'pemilik_lain',
+            'is_active' => false,
+        ]);
+
+    $response->assertStatus(403)
+        ->assertJson([
+            'success' => false,
+            'message' => 'Status pemilik tidak dapat diubah.',
+        ]);
+
+    // Ensure is_active was not changed
+    $pemilikLain->refresh();
+    expect($pemilikLain->is_active)->toBeTrue();
+});
+
+test('pemilik tidak dapat menonaktifkan diri sendiri', function () {
+    $response = $this->actingAs($this->pemilik)
+        ->putJson("/api/v1/karyawan/{$this->pemilik->id}", [
+            'nama' => 'Pemilik User',
+            'username' => 'pemilik',
+            'is_active' => false,
+        ]);
+
+    $response->assertStatus(403)
+        ->assertJson([
+            'success' => false,
+            'message' => 'Anda tidak dapat menonaktifkan akun sendiri.',
+        ]);
+
+    // Ensure is_active was not changed
+    $this->pemilik->refresh();
+    expect($this->pemilik->is_active)->toBeTrue();
+});
+
+test('response karyawan include is_active', function () {
+    $response = $this->actingAs($this->pemilik)
+        ->getJson("/api/v1/karyawan/{$this->pegawai->id}");
+
+    $response->assertStatus(200)
+        ->assertJsonStructure([
+            'data' => [
+                'id',
+                'nama',
+                'username',
+                'role',
+                'is_active',
+            ],
+        ])
+        ->assertJson([
+            'data' => [
+                'is_active' => true,
+            ],
+        ]);
 });

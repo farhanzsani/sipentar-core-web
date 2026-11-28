@@ -87,6 +87,10 @@
                                                                 "pemilik",
                                                                 "pegawai"
                                                             ]
+                                                        },
+                                                        "is_active": {
+                                                            "type": "boolean",
+                                                            "example": true
                                                         }
                                                     },
                                                     "type": "object"
@@ -121,6 +125,26 @@
                                         "message": {
                                             "type": "string",
                                             "example": "Username atau password salah."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden - Pegawai nonaktif",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Pegawai status nonaktif."
                                         }
                                     },
                                     "type": "object"
@@ -1199,6 +1223,673 @@
                 ]
             }
         },
+        "/api/v1/diagnosis": {
+            "get": {
+                "tags": [
+                    "Diagnosis"
+                ],
+                "summary": "Daftar diagnosis kesehatan tanaman",
+                "operationId": "90b5457329b4e597927799d934989b57",
+                "parameters": [
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "budidaya_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "hasil",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "sehat",
+                                "busuk_batang",
+                                "cacar_daun",
+                                "busuk_akar"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data diagnosis berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Data diagnosis berhasil diambil."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer",
+                                                                "example": 1
+                                                            },
+                                                            "user_id": {
+                                                                "type": "integer",
+                                                                "example": 1
+                                                            },
+                                                            "budidaya_id": {
+                                                                "type": "integer",
+                                                                "example": 2
+                                                            },
+                                                            "image_url": {
+                                                                "type": "string",
+                                                                "example": "http://localhost:8000/storage/diagnosis/abc123.jpg"
+                                                            },
+                                                            "hasil": {
+                                                                "type": "string",
+                                                                "example": "busuk_batang"
+                                                            },
+                                                            "confidence": {
+                                                                "type": "string",
+                                                                "example": "87.45"
+                                                            },
+                                                            "rekomendasi": {
+                                                                "type": "string",
+                                                                "example": "Terdeteksi busuk batang. Segera isolasi tanaman yang terinfeksi..."
+                                                            },
+                                                            "tanggal_diagnosis": {
+                                                                "type": "string",
+                                                                "format": "date-time",
+                                                                "example": "2026-11-22 14:30:00"
+                                                            },
+                                                            "disclaimer": {
+                                                                "type": "string",
+                                                                "example": "Hasil ini hanya informasi pendukung, bukan pengganti pemeriksaan langsung."
+                                                            },
+                                                            "user": {
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer",
+                                                                        "example": 1
+                                                                    },
+                                                                    "nama": {
+                                                                        "type": "string",
+                                                                        "example": "Budi Santoso"
+                                                                    },
+                                                                    "username": {
+                                                                        "type": "string",
+                                                                        "example": "budi_santoso"
+                                                                    },
+                                                                    "role": {
+                                                                        "type": "string",
+                                                                        "example": "pegawai"
+                                                                    }
+                                                                },
+                                                                "type": "object"
+                                                            },
+                                                            "budidaya": {
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer",
+                                                                        "example": 2
+                                                                    },
+                                                                    "user_id": {
+                                                                        "type": "integer",
+                                                                        "example": 1
+                                                                    },
+                                                                    "meja_id": {
+                                                                        "type": "integer",
+                                                                        "example": 3
+                                                                    },
+                                                                    "tanggal_semai": {
+                                                                        "type": "string",
+                                                                        "format": "date",
+                                                                        "example": "2026-11-01"
+                                                                    },
+                                                                    "jumlah_tanaman": {
+                                                                        "type": "integer",
+                                                                        "example": 50
+                                                                    },
+                                                                    "status": {
+                                                                        "type": "string",
+                                                                        "example": "berjalan"
+                                                                    },
+                                                                    "hss": {
+                                                                        "type": "integer",
+                                                                        "example": 21
+                                                                    }
+                                                                },
+                                                                "type": "object"
+                                                            },
+                                                            "created_at": {
+                                                                "type": "string",
+                                                                "format": "date-time",
+                                                                "example": "2026-11-22T14:30:00.000000Z"
+                                                            },
+                                                            "updated_at": {
+                                                                "type": "string",
+                                                                "format": "date-time",
+                                                                "example": "2026-11-22T14:30:00.000000Z"
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "links": {
+                                                    "properties": {
+                                                        "first": {
+                                                            "type": "string",
+                                                            "example": "http://localhost:8000/api/v1/diagnosis?page=1"
+                                                        },
+                                                        "last": {
+                                                            "type": "string",
+                                                            "example": "http://localhost:8000/api/v1/diagnosis?page=2"
+                                                        },
+                                                        "prev": {
+                                                            "type": "string",
+                                                            "example": null,
+                                                            "nullable": true
+                                                        },
+                                                        "next": {
+                                                            "type": "string",
+                                                            "example": "http://localhost:8000/api/v1/diagnosis?page=2",
+                                                            "nullable": true
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "meta": {
+                                                    "properties": {
+                                                        "current_page": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "last_page": {
+                                                            "type": "integer",
+                                                            "example": 2
+                                                        },
+                                                        "per_page": {
+                                                            "type": "integer",
+                                                            "example": 15
+                                                        },
+                                                        "total": {
+                                                            "type": "integer",
+                                                            "example": 23
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Diagnosis"
+                ],
+                "summary": "Buat diagnosis kesehatan tanaman baru",
+                "operationId": "6ea49601d04c2c44c9a9ae0b26647c87",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "image",
+                                    "budidaya_id"
+                                ],
+                                "properties": {
+                                    "image": {
+                                        "description": "Image file (jpg, jpeg, png, max 5MB)",
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "budidaya_id": {
+                                        "description": "ID budidaya yang didiagnosis",
+                                        "type": "integer"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Diagnosis berhasil dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Diagnosis berhasil dibuat."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "user_id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "budidaya_id": {
+                                                    "type": "integer",
+                                                    "example": 2
+                                                },
+                                                "image_url": {
+                                                    "type": "string",
+                                                    "example": "http://localhost:8000/storage/diagnosis/abc123.jpg"
+                                                },
+                                                "hasil": {
+                                                    "type": "string",
+                                                    "example": "busuk_batang"
+                                                },
+                                                "confidence": {
+                                                    "type": "string",
+                                                    "example": "87.45"
+                                                },
+                                                "rekomendasi": {
+                                                    "type": "string",
+                                                    "example": "Terdeteksi busuk batang. Segera isolasi tanaman yang terinfeksi..."
+                                                },
+                                                "tanggal_diagnosis": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-11-22 14:30:00"
+                                                },
+                                                "disclaimer": {
+                                                    "type": "string",
+                                                    "example": "Hasil ini hanya informasi pendukung, bukan pengganti pemeriksaan langsung."
+                                                },
+                                                "user": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "nama": {
+                                                            "type": "string",
+                                                            "example": "Budi Santoso"
+                                                        },
+                                                        "username": {
+                                                            "type": "string",
+                                                            "example": "budi_santoso"
+                                                        },
+                                                        "role": {
+                                                            "type": "string",
+                                                            "example": "pegawai"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "budidaya": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 2
+                                                        },
+                                                        "user_id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "meja_id": {
+                                                            "type": "integer",
+                                                            "example": 3
+                                                        },
+                                                        "tanggal_semai": {
+                                                            "type": "string",
+                                                            "format": "date",
+                                                            "example": "2026-11-01"
+                                                        },
+                                                        "jumlah_tanaman": {
+                                                            "type": "integer",
+                                                            "example": 50
+                                                        },
+                                                        "status": {
+                                                            "type": "string",
+                                                            "example": "berjalan"
+                                                        },
+                                                        "hss": {
+                                                            "type": "integer",
+                                                            "example": 21
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "created_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-11-22T14:30:00.000000Z"
+                                                },
+                                                "updated_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-11-22T14:30:00.000000Z"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The image field is required. (and 1 more error)"
+                                        },
+                                        "errors": {
+                                            "properties": {
+                                                "image": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "example": "The image field is required."
+                                                    }
+                                                },
+                                                "budidaya_id": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "example": "The budidaya_id field is required."
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/diagnosis/{id}": {
+            "get": {
+                "tags": [
+                    "Diagnosis"
+                ],
+                "summary": "Detail diagnosis kesehatan tanaman",
+                "operationId": "1a5b52040939b6b6a575bea15d0d1592",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data diagnosis berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Data diagnosis berhasil diambil."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "user_id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "budidaya_id": {
+                                                    "type": "integer",
+                                                    "example": 2
+                                                },
+                                                "image_url": {
+                                                    "type": "string",
+                                                    "example": "http://localhost:8000/storage/diagnosis/abc123.jpg"
+                                                },
+                                                "hasil": {
+                                                    "type": "string",
+                                                    "example": "busuk_batang"
+                                                },
+                                                "confidence": {
+                                                    "type": "string",
+                                                    "example": "87.45"
+                                                },
+                                                "rekomendasi": {
+                                                    "type": "string",
+                                                    "example": "Terdeteksi busuk batang. Segera isolasi tanaman yang terinfeksi..."
+                                                },
+                                                "tanggal_diagnosis": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-11-22 14:30:00"
+                                                },
+                                                "disclaimer": {
+                                                    "type": "string",
+                                                    "example": "Hasil ini hanya informasi pendukung, bukan pengganti pemeriksaan langsung."
+                                                },
+                                                "user": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "nama": {
+                                                            "type": "string",
+                                                            "example": "Budi Santoso"
+                                                        },
+                                                        "username": {
+                                                            "type": "string",
+                                                            "example": "budi_santoso"
+                                                        },
+                                                        "role": {
+                                                            "type": "string",
+                                                            "example": "pegawai"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "budidaya": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 2
+                                                        },
+                                                        "user_id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "meja_id": {
+                                                            "type": "integer",
+                                                            "example": 3
+                                                        },
+                                                        "tanggal_semai": {
+                                                            "type": "string",
+                                                            "format": "date",
+                                                            "example": "2026-11-01"
+                                                        },
+                                                        "jumlah_tanaman": {
+                                                            "type": "integer",
+                                                            "example": 50
+                                                        },
+                                                        "status": {
+                                                            "type": "string",
+                                                            "example": "berjalan"
+                                                        },
+                                                        "hss": {
+                                                            "type": "integer",
+                                                            "example": 21
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "created_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-11-22T14:30:00.000000Z"
+                                                },
+                                                "updated_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-11-22T14:30:00.000000Z"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unauthenticated."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Diagnosis tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Diagnosis tidak ditemukan."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/karyawan": {
             "get": {
                 "tags": [
@@ -1253,6 +1944,10 @@
                                                             "role": {
                                                                 "type": "string",
                                                                 "example": "pegawai"
+                                                            },
+                                                            "is_active": {
+                                                                "type": "boolean",
+                                                                "example": true
                                                             }
                                                         },
                                                         "type": "object"
@@ -1380,6 +2075,10 @@
                                     "password": {
                                         "type": "string",
                                         "minLength": 8
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
                                     }
                                 },
                                 "type": "object"
@@ -1419,6 +2118,10 @@
                                                 "role": {
                                                     "type": "string",
                                                     "example": "pegawai"
+                                                },
+                                                "is_active": {
+                                                    "type": "boolean",
+                                                    "example": true
                                                 }
                                             },
                                             "type": "object"
@@ -1550,6 +2253,10 @@
                                                 "role": {
                                                     "type": "string",
                                                     "example": "pegawai"
+                                                },
+                                                "is_active": {
+                                                    "type": "boolean",
+                                                    "example": true
                                                 }
                                             },
                                             "type": "object"
@@ -1659,6 +2366,10 @@
                                         "type": "string",
                                         "nullable": true,
                                         "minLength": 8
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
                                     }
                                 },
                                 "type": "object"
@@ -1698,6 +2409,10 @@
                                                 "role": {
                                                     "type": "string",
                                                     "example": "pegawai"
+                                                },
+                                                "is_active": {
+                                                    "type": "boolean",
+                                                    "example": true
                                                 }
                                             },
                                             "type": "object"
@@ -1725,7 +2440,7 @@
                         }
                     },
                     "403": {
-                        "description": "Forbidden - Insufficient permissions",
+                        "description": "Forbidden - Business rule violation or insufficient permissions",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1736,7 +2451,7 @@
                                         },
                                         "message": {
                                             "type": "string",
-                                            "example": "Akses ditolak. Hanya pemilik yang dapat mengakses resource ini."
+                                            "example": "Status pemilik tidak dapat diubah."
                                         }
                                     },
                                     "type": "object"
@@ -6146,6 +6861,10 @@
         {
             "name": "Budidaya",
             "description": "Budidaya"
+        },
+        {
+            "name": "Diagnosis",
+            "description": "Diagnosis"
         },
         {
             "name": "Karyawan",

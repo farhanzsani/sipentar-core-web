@@ -68,9 +68,6 @@ test('login returns validation error when username is missing', function () {
     ]);
 
     $response->assertStatus(422)
-        ->assertJson([
-            'success' => false,
-        ])
         ->assertJsonValidationErrors(['username']);
 });
 
@@ -80,9 +77,6 @@ test('login returns validation error when password is missing', function () {
     ]);
 
     $response->assertStatus(422)
-        ->assertJson([
-            'success' => false,
-        ])
         ->assertJsonValidationErrors(['password']);
 });
 
@@ -104,6 +98,48 @@ test('admin can login', function () {
 
     $response = $this->postJson('/api/v1/auth/login', [
         'username' => 'adminuser',
+        'password' => 'password123',
+    ]);
+
+    $response->assertStatus(200)
+        ->assertJson([
+            'success' => true,
+            'data' => [
+                'user' => ['role' => 'pemilik'],
+            ],
+        ]);
+});
+
+test('pegawai nonaktif tidak dapat login', function () {
+    $pegawaiNonaktif = User::factory()->create([
+        'username' => 'pegawai_nonaktif',
+        'password' => 'password123',
+        'role' => UserRole::PEGAWAI,
+        'is_active' => false,
+    ]);
+
+    $response = $this->postJson('/api/v1/auth/login', [
+        'username' => 'pegawai_nonaktif',
+        'password' => 'password123',
+    ]);
+
+    $response->assertStatus(403)
+        ->assertJson([
+            'success' => false,
+            'message' => 'Pegawai status nonaktif.',
+        ]);
+});
+
+test('pemilik dengan is_active false tetap dapat login', function () {
+    $pemilik = User::factory()->create([
+        'username' => 'pemilik',
+        'password' => 'password123',
+        'role' => UserRole::PEMILIK,
+        'is_active' => false,
+    ]);
+
+    $response = $this->postJson('/api/v1/auth/login', [
+        'username' => 'pemilik',
         'password' => 'password123',
     ]);
 
