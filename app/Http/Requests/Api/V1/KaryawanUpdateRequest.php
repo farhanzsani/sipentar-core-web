@@ -30,6 +30,12 @@ class KaryawanUpdateRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'nama.required' => 'Nama wajib diisi.',
+            'nama.max' => 'Nama maksimal 100 karakter.',
+            'username.required' => 'Username wajib diisi.',
+            'username.max' => 'Username maksimal 50 karakter.',
+            'username.unique' => 'Username sudah digunakan.',
+            'password.min' => 'Password minimal 8 karakter.',
             'is_active.boolean' => 'Field is_active harus berupa nilai boolean.',
         ];
     }
