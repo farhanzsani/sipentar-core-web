@@ -21,10 +21,16 @@ class PenggunaanOperasionalStoreRequest extends FormRequest
         ];
     }
 
-    protected function passedValidation(): void
+    /**
+     * Get validated data with auto-filled user_id
+     */
+    public function validated($key = null, $default = null)
     {
-        $this->merge([
-            'user_id' => auth()->id(),
-        ]);
+        $validated = parent::validated($key, $default);
+        
+        // Auto-fill user_id from authenticated user
+        $validated['user_id'] = auth()->id();
+        
+        return $validated;
     }
 }
