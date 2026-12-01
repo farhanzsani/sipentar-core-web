@@ -1,0 +1,189 @@
+// SIPENTAR - Sistem Informasi Pertanian Hidroponik
+// Database Schema (Laravel 13 Implementation)
+// Generated from actual migrations
+// 
+// Copy this content to https://dbdiagram.io/d to visualize
+// Or use dbdocs CLI: dbdocs build sipentar-erd.dbml
+
+Project SIPENTAR {
+  database_type: 'MySQL'
+  Note: 'REST API Backend untuk Manajemen Budidaya Hidroponik'
+}
+
+// ========================================
+// USERS & AUTHENTICATION
+// ========================================
+
+Table users {
+  id bigint [pk, increment]
+  nama varchar(100) [not null]
+  username varchar(50) [unique, not null]
+  password varchar(255) [not null]
+  role varchar(20) [not null, note: 'ENUM: pemilik, pegawai']
+  is_active boolean [default: true, note: 'Status aktif pegawai']
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'User management - Pemilik & Pegawai dengan status aktif/nonaktif'
+}
+
+// ========================================
+// INVENTORY & STOCK MANAGEMENT
+// ========================================
+
+Table stoks {
+  id bigint [pk, increment]
+  nama_bahan varchar(100) [not null]
+  kategori varchar(50) [not null, note: 'Contoh: Pupuk, Nutrisi, Pestisida']
+  satuan varchar(20) [not null, note: 'kg, liter, etc']
+  jumlah_stok decimal(10,2) [not null]
+  batas_minimum decimal(10,2) [not null, note: 'Trigger notifikasi stok rendah']
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Master data stok bahan operasional'
+}
+
+Table penggunaan_operasionals {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id, note: 'Auto dari auth()']
+  stok_id bigint [not null, ref: > stoks.id]
+  tanggal date [not null]
+  jumlah decimal(10,2) [not null, note: 'Mengurangi stok otomatis']
+  keterangan varchar(255) [not null]
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Log penggunaan stok - audit trail dengan user tracking'
+}
+
+// ========================================
+// CULTIVATION MANAGEMENT
+// ========================================
+
+Table meja_tanams {
+  id bigint [pk, increment]
+  nomor_meja integer [not null, note: 'Nomor identifikasi meja']
+  kapasitas_lubang integer [not null, note: 'Total lubang tanam']
+  status varchar(30) [not null, note: 'ENUM: tersedia, terpakai']
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Master meja tanam hidroponik'
+}
+
+Table budidayas {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id, note: 'PIC budidaya']
+  meja_id bigint [not null, ref: > meja_tanams.id]
+  tanggal_semai date [not null]
+  jumlah_tanaman integer [not null, note: 'Jumlah lubang digunakan']
+  status varchar(30) [not null, note: 'ENUM: aktif, selesai']
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Siklus budidaya per meja dengan tracking HSS'
+}
+
+Table diagnoses {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id, note: 'User yang upload']
+  budidaya_id bigint [not null, ref: > budidayas.id]
+  image_path varchar(255) [not null, note: 'storage/app/public/diagnosis/']
+  hasil varchar(30) [not null, note: 'ENUM: sehat, busuk_batang, cacar_daun, busuk_akar']
+  confidence decimal(5,2) [not null, note: 'Percentage 0-100']
+  rekomendasi text [not null, note: 'From config based on hasil']
+  tanggal_diagnosis timestamp [not null]
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Computer Vision diagnosis - stub service with interface pattern'
+}
+
+// ========================================
+// HARVEST MANAGEMENT
+// ========================================
+
+Table panens {
+  id bigint [pk, increment]
+  budidaya_id bigint [not null, ref: > budidayas.id]
+  tanggal_panen date [not null]
+  berat_kg decimal(10,2) [null, note: 'Nullable saat status terjadwal']
+  status varchar(30) [not null, note: 'ENUM: terjadwal, selesai']
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Jadwal & hasil panen - berat_kg wajib diisi saat status selesai'
+}
+
+// ========================================
+// FINANCIAL MANAGEMENT (Pemilik Only)
+// ========================================
+
+Table transaksi_keuangans {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id, note: 'User yang catat']
+  panen_id bigint [null, ref: > panens.id, note: 'FK untuk pemasukan dari panen']
+  jenis varchar(30) [not null, note: 'ENUM: pemasukan, pengeluaran']
+  tanggal date [not null]
+  jumlah decimal(14,2) [not null]
+  persentase_kas decimal(5,2) [null, note: 'Nullable untuk pengeluaran, 30-40 untuk pemasukan']
+  kas_operasional decimal(14,2) [null, note: 'Auto-calculated: jumlah * persentase_kas / 100']
+  laba_bersih decimal(14,2) [null, note: 'Auto-calculated: jumlah - kas_operasional']
+  keterangan varchar(255) [null]
+  created_at timestamp
+  updated_at timestamp
+  
+  Note: 'Transaksi keuangan dengan auto-calculate kas & laba'
+}
+
+// ========================================
+// RELATIONSHIP NOTES
+// ========================================
+
+Note relationships {
+  '''
+  ## Core Business Flow:
+  
+  1. **User Management:**
+     - Pemilik manages Pegawai (CRUD)
+     - Pegawai has is_active status
+     - Both roles authenticated via Sanctum
+  
+  2. **Inventory Flow:**
+     - Stok (master) → Penggunaan Operasional (tracking + reduce stock)
+     - Auto notification when jumlah_stok <= batas_minimum
+  
+  3. **Cultivation Flow:**
+     - MejaTanam → Budidaya (one meja, many cycles)
+     - Budidaya → Diagnosis (CV health check with stub service)
+     - Budidaya → Panen (schedule then record harvest)
+  
+  4. **Financial Flow:**
+     - Panen → TransaksiKeuangan (pemasukan from harvest)
+     - TransaksiKeuangan: auto-calculate kas_operasional & laba_bersih
+     - HPP calculation: lubang × Rp 1,200 (from config)
+  
+  ## Key Features:
+  - No DELETE for: Karyawan, PenggunaanOperasional, TransaksiKeuangan (audit trail)
+  - DELETE allowed: MejaTanam, Budidaya, Stok, Panen (with business validation)
+  - Diagnosis uses interface pattern (stub ↔ HTTP service swap ready)
+  - Change password endpoint available for all users
+  - Computed field: HSS (Hari Setelah Semai) from budidaya.tanggal_semai
+  - Computed field: is_low for stok notification
+  
+  ## API Endpoints: 23 total
+  - Authentication: login, logout, change-password
+  - Profile: show, update
+  - Karyawan: list, create, show, update (pemilik only)
+  - MejaTanam: list, delete
+  - Budidaya: CRUD + delete
+  - Stok: CRUD + delete
+  - PenggunaanOperasional: list, create
+  - Notifikasi: list (computed)
+  - Panen: CRUD + delete
+  - TransaksiKeuangan: CRUD (pemilik only)
+  - Keuangan: hpp, alokasi-kas, laporan (pemilik only)
+  - Diagnosis: list, create, show
+  '''
+}
